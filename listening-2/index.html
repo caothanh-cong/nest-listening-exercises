@@ -1,0 +1,868 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEST | Listening Exercise 2</title>
+<link rel="icon" href="../assets/nest%20icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3ebdf;--card:#fffaf2;--panel:#fbf4e8;--field:#f6eee2;--line:#d9c8b4;--text:#3a2e27;--muted:#7a685b;
+--primary:#b95a40;--primary2:#a14c35;--deep:#7d3a26;--onp:#fff;--ok:#3f8a1f;--bad:#c0392b;--amber:#b7791f;--hl:#ffdf7a;--shadow:0 10px 30px #6b4a3424;--find:#6f9e12;--findbg:#d2f283;--fs:16px}
+:root[data-theme="dark"]{--bg:#26201c;--card:#1d1815;--panel:#221c18;--field:#2f2822;--line:#4a3d34;--text:#fcece8;--muted:#b3a59c;
+--primary:#df9a88;--primary2:#e9ad9c;--deep:#a96a58;--onp:#231a15;--ok:#7fc241;--bad:#e0554a;--amber:#f2c477;--hl:#6f5d22;--shadow:0 10px 30px #0006;--find:#9acb2e;--findbg:#43600f;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:var(--fs)/1.65 Nunito,system-ui,sans-serif;background:var(--bg);color:var(--text);overflow:hidden}
+h1,h2,h3{font-family:Montserrat,Nunito,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+
+/* start screen */
+#start{height:100%;display:flex;flex-direction:column;align-items:center;overflow:auto;padding:24px;background:radial-gradient(circle at 50% 0,var(--field),var(--bg) 70%)}
+.card{margin:auto;width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-top:5px solid var(--primary);border-radius:20px;box-shadow:var(--shadow);padding:32px 34px;text-align:center}
+.card img{width:156px;height:156px;object-fit:contain;margin:-20px 0 -26px}
+.card h1{font-size:22px;margin:14px 0 2px}
+.card p{margin:0 0 18px;color:var(--muted)}
+.card label{display:block;text-align:left;font-weight:800;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin:0 0 5px}
+.card input{width:100%;padding:11px 14px;margin-bottom:16px;border:2px solid var(--line);border-radius:12px;background:var(--field)}
+.card input:focus{border-color:var(--primary);outline:none}
+.card .primary{width:100%}
+.err{color:var(--bad);font-size:14px;min-height:20px}
+
+/* buttons */
+.primary,.outline{border-radius:14px;font-weight:800;padding:8px 20px}
+.primary{border:0;background:var(--primary);color:var(--onp);box-shadow:0 4px 0 var(--deep)}
+.primary:hover{background:var(--primary2)}
+.outline{border:2px solid var(--line);background:transparent;box-shadow:0 4px 0 var(--line)}
+.primary:active,.outline:active{transform:translateY(4px);box-shadow:none}
+button:disabled{opacity:.5;cursor:default}
+.icon{border:0;background:none;width:40px;height:40px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;padding:0;flex:none}
+.icon:hover{background:var(--field)}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+/* layout: rounded cards with soft shadows */
+#exam{height:100%;height:100dvh;display:flex;flex-direction:column;gap:12px;padding:12px}
+header,.pane,#nav{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}
+header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;padding:10px 20px;position:relative;z-index:25}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand img{width:64px;height:64px;object-fit:contain;margin:-8px 0}
+.brand span{font-size:14px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.actions{display:flex;justify-content:flex-end;align-items:center;gap:6px}
+.actions .icon{width:36px}.actions .primary,.actions .outline{padding:8px 14px}
+#clock{width:260px;text-align:center;padding:5px 16px 9px;background:var(--panel);border:2px solid var(--line);border-radius:14px}
+#clock .t{display:flex;justify-content:center;align-items:center;gap:8px;line-height:1.3}
+#clock b{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+#clock .bar{height:7px;border-radius:99px;background:var(--line);margin-top:4px;overflow:hidden}
+#clock .bar i{display:block;height:100%;width:100%;background:var(--primary);border-radius:99px;transition:width 1s linear}
+#clock.warn{border-color:var(--amber)}#clock.warn b,#clock.warn svg{color:var(--amber)}#clock.warn .bar i{background:var(--amber)}
+#clock.low{border-color:var(--bad)}#clock.low b,#clock.low svg{color:var(--bad)}#clock.low .bar i{background:var(--bad)}
+
+/* settings menu */
+.menuwrap{position:relative}
+#settings{position:absolute;right:0;top:48px;width:240px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 40px #0004;padding:16px;z-index:30}
+#settings h3{margin:0 0 8px;font-size:13px}
+.sizes{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.sizes button{text-align:left;border:2px solid var(--line);background:var(--field);border-radius:10px;padding:5px 12px}
+.sizes button.on{border-color:var(--primary);font-weight:800}
+.switch{display:flex;justify-content:space-between;align-items:center;font-weight:800;cursor:pointer}
+.switch input{appearance:none;width:46px;height:26px;border-radius:99px;background:var(--line);position:relative;cursor:pointer;margin:0;transition:.2s}
+.switch input::after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s}
+.switch input:checked{background:var(--primary)}.switch input:checked::after{left:23px}
+
+/* panes */
+.tabs{display:none}
+main{flex:1;min-height:0;display:flex;position:relative}
+.pane{overflow-y:auto;min-width:0}
+#passage{flex:0 0 50%;background:var(--panel);padding:28px 36px}
+#passage h2{font-size:1.5em;color:var(--primary);margin:0}
+#passage h1{font-size:1.75em;text-align:center;line-height:1.3;margin:22px 0 14px}
+#passage p{margin:0 0 1.2em}
+#passage .sub{text-align:center;font-style:italic;color:var(--muted);margin:-6px 0 20px}
+#divider{flex:0 0 16px;cursor:col-resize;position:relative;touch-action:none}
+#divider span{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);padding:6px 2px;font-size:16px;line-height:1.2;user-select:none;z-index:2}
+#questions{flex:1;padding:26px 34px 90px}
+#questions h2{color:var(--primary);font-size:1.35em;margin:30px 0 14px}
+#questions h2:first-of-type{margin-top:0}
+.ital{font-style:italic}
+.opts{border-collapse:separate;border-spacing:0;width:100%;margin:16px 0 20px;background:var(--field);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.opts td{padding:10px 18px;vertical-align:top}
+.opts tr+tr td{border-top:1px solid var(--line)}
+.opts td:first-child{width:64px;font-weight:800;color:var(--primary)}
+.tfng{margin:14px 0 20px;padding:12px 18px;background:var(--field);border:1px solid var(--line);border-radius:14px}
+.tfng div{display:flex;gap:16px}.tfng b{flex:0 0 110px;color:var(--primary)}
+.block{background:var(--field);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:14px;box-shadow:0 6px 16px #6b4a3418;padding:8px 18px}
+.block:hover,.block:focus-within{border-left-color:var(--primary)}
+.q{display:flex;align-items:flex-start;gap:10px;padding:10px 0;scroll-margin:80px}
+.q .n{font-weight:800;color:var(--primary);min-width:28px;padding-top:5px}
+.q select{flex:none;width:130px;height:40px;padding:0 34px 0 14px;border:2px solid var(--line);border-radius:12px;box-shadow:0 3px 0 var(--line);appearance:none;cursor:pointer;font-weight:800;
+ background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%238a6a58' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center}
+.q.tf select{width:158px}
+.q select:focus{border-color:var(--primary);box-shadow:0 3px 0 var(--deep);outline:none}
+.q .s{flex:1;padding-top:6px}
+.flag{opacity:0;width:32px;height:32px}
+.q:hover .flag,.q.cur .flag,.flag:focus-visible,.flag.on{opacity:1}
+.flag.on{color:var(--bad)}.flag.on svg{fill:currentColor}
+.q .gapin{width:180px;max-width:100%;height:36px;margin:0 4px;padding:0 10px;border:2px solid var(--line);border-radius:10px;box-shadow:0 3px 0 var(--line);background:var(--card);font-weight:800;text-align:center}
+.q .gapin::placeholder{color:var(--primary);opacity:1}
+.q .gapin:focus{border-color:var(--primary);box-shadow:0 3px 0 var(--deep);outline:none}
+.q.gap .s{line-height:2.6;padding-top:0}
+.q .ch{display:block;margin-top:6px}.q .ch b{display:inline-block;min-width:28px;color:var(--primary)}
+#passage .pl{display:block;margin-bottom:2px;color:var(--primary);font-family:Montserrat,Nunito,sans-serif}
+.q select.ok,.q .gapin.ok{border-color:var(--ok);box-shadow:0 3px 0 var(--ok)}.q select.bad,.q .gapin.bad{border-color:var(--bad);box-shadow:0 3px 0 var(--bad)}
+.q .gapin:disabled{opacity:1;color:var(--text);-webkit-text-fill-color:var(--text)}
+.q select:disabled{opacity:1;cursor:default}
+.exp{margin:0 0 8px 38px;padding:10px 14px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:12px;font-size:.92em}
+.exp.bad{border-left-color:var(--bad)}
+#result{border:2px solid var(--primary);background:var(--panel);border-radius:20px;box-shadow:var(--shadow);padding:20px;text-align:center;margin-bottom:26px}
+#result b{display:block;font-size:2.6em;font-weight:800;color:var(--primary);line-height:1.2}
+#result button{margin:12px 5px 4px}
+#result img{display:block;width:170px;height:140px;object-fit:contain;margin:0 auto 6px}
+#result .say{font-weight:800;font-size:1.15em;margin-bottom:4px}
+.arrows{position:absolute;right:22px;bottom:14px;display:flex;gap:10px}
+.arrows button{width:44px;height:44px;border-radius:14px;border:2px solid var(--line);background:var(--card);box-shadow:0 4px 0 var(--line);font-size:22px;line-height:1}
+.arrows button:active{transform:translateY(4px);box-shadow:none}
+
+/* after submitting: result bird on each question, Locate beside the explanation */
+.mk{flex:none;width:42px;height:42px;object-fit:contain;margin-top:-1px}
+.exp{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.why{flex:1 1 220px}
+.loc{display:inline-flex;flex:none;align-items:center;gap:4px;margin-left:auto;padding:0 0 4px;border:0;background:none;opacity:0;transition:transform .15s}
+.loc img{width:52px;height:50px;object-fit:contain}
+.loc span{display:block;padding:6px 18px;border-radius:12px;background:#9acb2e;color:#1f2d05;box-shadow:0 4px 0 #6f9e12;font-size:15px;font-weight:800}
+.item.over .loc,.loc:focus-visible,.loc.on{opacity:1}
+.loc:hover{transform:translateY(-1px)}
+.loc.on span{background:#4f7408;color:#fff;box-shadow:0 4px 0 #2f4604}
+.done .flag{display:none}
+@media(hover:none){.loc{opacity:1}}
+#passage .hit{background:var(--findbg);box-shadow:0 2px 0 var(--find)}
+
+/* bottom navigator */
+#nav{display:flex;align-items:center;justify-content:safe center;gap:8px;padding:12px;overflow-x:auto}
+#nav button{flex:none;width:36px;height:36px;border-radius:10px;border:2px dashed var(--line);background:transparent;color:var(--muted);font-size:14px;font-weight:800;position:relative}
+#nav button.done{border:2px solid var(--primary);background:var(--field);color:var(--text)}
+#nav button.cur{box-shadow:0 0 0 3px var(--amber);color:var(--text)}
+#nav button.flagged::after{content:"";position:absolute;top:0;right:0;width:9px;height:9px;border-radius:50%;background:var(--bad)}
+#nav button.ok,#nav button.bad{border-style:solid;color:#fff}
+#nav button.ok{background:var(--ok);border-color:var(--ok)}#nav button.bad{background:var(--bad);border-color:var(--bad)}
+
+/* highlight, notes */
+mark{background:var(--hl);color:inherit;cursor:pointer}
+mark.noted{border-bottom:2px solid var(--primary)}
+#pop{position:fixed;background:var(--text);color:var(--card);border-radius:10px;box-shadow:0 6px 16px #0004;display:flex;z-index:40;transform:translate(-50%,-115%)}
+#pop button{background:none;border:0;color:inherit;padding:8px 14px;font-size:14px;font-weight:800}
+#pop button+button{border-left:1px solid var(--muted)}
+#notes{position:absolute;right:0;top:0;bottom:0;width:min(320px,100%);background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 16px 40px #0004;padding:18px;overflow-y:auto;z-index:20}
+#notes h3{display:flex;justify-content:space-between;align-items:center;margin:0 0 10px}
+#notes q{display:block;font-size:13px;color:var(--muted)}
+#notes textarea{width:100%;min-height:70px;margin:4px 0;border:2px solid var(--line);border-radius:12px;background:var(--field);padding:8px}
+#notes .del{border:0;background:none;color:var(--bad);font-size:13px;padding:0;margin-bottom:14px}
+
+/* modal */
+.back{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;padding:14px;z-index:50}
+.modal{background:var(--card);border:2px solid var(--line);border-top:5px solid var(--primary);border-radius:20px;box-shadow:0 20px 50px #0006;width:100%;max-width:760px;max-height:92vh;overflow:auto;padding:28px;text-align:center;position:relative}
+.modal.sm{max-width:440px}
+.modal h2{margin:6px 0 8px;font-size:22px}
+.modal .x{position:absolute;right:14px;top:12px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0 24px;text-align:left}
+.grid div{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:9px 14px;color:var(--muted);overflow-wrap:anywhere}
+.grid div b{color:var(--text)}
+
+/* key vocab: dark yellow button, small pop-up under it */
+.vbtn{display:inline-flex;flex:none;align-items:center;gap:6px;height:46px;padding:0 14px 0 6px;border:0;border-radius:14px;background:#d99a00;color:#231700;box-shadow:0 4px 0 #94660a;font-weight:800;white-space:nowrap}
+.vbtn img{width:50px;height:50px;object-fit:contain}
+.vbtn:hover,.vbtn[aria-expanded=true]{background:#c48a00}
+.vbtn:active{transform:translateY(4px);box-shadow:none}
+#vocab{position:absolute;right:10px;top:6px;width:300px;max-width:calc(100% - 20px);max-height:min(430px,calc(100% - 12px));overflow-y:auto;z-index:20;background:var(--card);border:1px solid var(--line);border-top:4px solid #d99a00;border-radius:16px;box-shadow:0 14px 36px #0005;padding:10px 12px 4px;font-size:.92em;line-height:1.45}
+#vocab h3{display:flex;justify-content:space-between;align-items:center;margin:0 0 8px;font-size:1.05em}
+#vocab h3 .icon{width:28px;height:28px}
+.vtabs{display:flex;gap:6px;margin-bottom:8px}
+.vtabs button{flex:1;border:2px solid var(--line);border-radius:10px;background:var(--panel);padding:2px;font-weight:800;font-size:.9em;color:var(--muted)}
+.vtabs button.on{border-color:#d99a00;color:var(--text)}
+#vocab details{background:var(--field);border:1px solid var(--line);border-left:4px solid #d99a00;border-radius:10px;margin-bottom:6px;padding:0 12px}
+#vocab summary{-webkit-tap-highlight-color:transparent;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;cursor:pointer;list-style:none;font-weight:800}
+#vocab summary::-webkit-details-marker{display:none}
+#vocab summary::after{content:"+";font-size:1.25em;line-height:1;color:var(--muted)}
+#vocab details[open] summary::after{content:"−"}
+#vocab summary small{font-weight:600;color:var(--muted)}
+#vocab details p{margin:0 0 2px}
+.vi{font-weight:700}
+.sim{color:var(--muted)}.sim b{color:var(--text)}
+.vshow{margin:4px 0 10px;padding:1px 10px;border:2px solid #d99a00;border-radius:9px;background:var(--card);font-weight:800;font-size:.85em}
+#passage .hit.v{background:none;box-shadow:0 3px 0 #d99a00}
+/* start card: sound check */
+#sound .outline{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:20px}
+.card .vol{display:flex;margin-bottom:22px}.card .vol input{padding:0;margin:0;border:0;background:none}
+.vol{display:flex;align-items:center;gap:10px}
+input[type=range]{accent-color:var(--primary);cursor:pointer;flex:1;min-width:0}
+
+/* recording strip under the header, only during the test */
+#listen{display:flex;align-items:center;gap:8px 24px;padding:10px 24px;background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--primary);border-radius:16px;box-shadow:var(--shadow)}
+#listen>div{margin-right:auto}
+#ptitle{font-family:Montserrat,Nunito,sans-serif;color:var(--primary);font-size:1.15em;margin-right:14px}
+#listen .vol{width:170px}#listen .vol svg{flex:none}
+#state{display:flex;align-items:flex-end;gap:3px;color:var(--muted);font-size:14px;font-weight:700;line-height:16px}
+#state span{margin-left:7px}
+#state i{width:4px;height:5px;border-radius:2px;background:var(--line)}
+#state.on i{height:14px;background:var(--primary);animation:eq 1s ease-in-out infinite alternate;transform-origin:bottom}
+#state.on i:nth-child(2){animation-delay:-.6s}#state.on i:nth-child(3){animation-delay:-.3s}
+@keyframes eq{from{transform:scaleY(.3)}to{transform:scaleY(1)}}
+@media(prefers-reduced-motion:reduce){#state.on i{animation:none}}
+.done #listen{display:none}
+
+/* one column during the test, like the official listening screen */
+#exam:not(.done) #questions{padding-left:max(34px,calc(50% - 440px));padding-right:max(34px,calc(50% - 440px))}
+#questions p{margin:0 0 .5em}
+.block{margin-top:16px;padding:14px 20px 18px}
+.block h3{margin:4px 0 12px;font-size:1.1em;text-align:center}
+.scroll{overflow-x:auto}
+.block table{width:100%;border-collapse:separate;border-spacing:0;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.block th,.block td{padding:9px 14px;text-align:left;vertical-align:middle}
+.block tr+tr>*{border-top:1px solid var(--line)}.block th+*,.block td+*{border-left:1px solid var(--line)}
+.block tr:first-child th{color:var(--primary);background:var(--panel)}
+.block tr:first-child th:first-child{border-top-left-radius:12px}.block tr:first-child th:last-child{border-top-right-radius:12px}
+.block p{line-height:2.8}
+/* wide tables: when there is no room (phones, or beside the transcript) each row becomes a small card */
+.scroll{container-type:inline-size}
+.scroll th,.scroll td{padding:9px}.scroll .flag{width:18px}
+@container (max-width:640px){
+ .scroll table,.scroll tbody,.scroll tr,.scroll th,.scroll td{display:block}
+ .scroll tr:first-child{display:none}
+ .scroll tr>*{border:0!important}.scroll tr+tr+tr{border-top:1px solid var(--line)}
+ .scroll th{padding:12px 14px 2px;color:var(--primary)}
+ .scroll td{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;padding:5px 14px}.scroll tr>:last-child{padding-bottom:14px}
+ .scroll td::before{content:attr(data-l);flex:0 0 100%;color:var(--muted);font-size:.86em}
+}
+.block .form th{width:38%;color:var(--text)!important;background:none!important}
+.form small{margin-left:8px;padding:1px 9px;border:1px solid var(--line);border-radius:99px;color:var(--muted);font-weight:700}
+.gq{display:inline-flex;align-items:center;gap:6px;vertical-align:middle;line-height:1.4;scroll-margin:80px;white-space:nowrap}
+.gq b{color:var(--primary)}
+.gq .gapin{width:150px;height:36px;padding:0 10px;border:2px solid var(--line);border-radius:10px;box-shadow:0 3px 0 var(--line);background:var(--card);font-weight:800;text-align:center}
+.gq .gapin:focus{border-color:var(--primary);box-shadow:0 3px 0 var(--deep);outline:none}
+.gq .gapin:disabled{opacity:1;color:var(--text);-webkit-text-fill-color:var(--text)}
+.gq .gapin.ok{border-color:var(--ok);box-shadow:0 3px 0 var(--ok)}.gq .gapin.bad{border-color:var(--bad);box-shadow:0 3px 0 var(--bad)}
+.gq .flag{width:24px;height:30px;margin-left:-4px}.gq .flag svg{width:18px}
+.gq:hover .flag,.gq.cur .flag{opacity:1}
+.block table .gapin{width:128px}
+.done .gq .gapin{width:128px}
+.gq.mc{display:block;white-space:normal;margin-bottom:12px;padding:14px 18px 12px;background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:16px;transition:border-color .2s}
+.gq.mc.cur,.gq.mc:focus-within{border-left-color:var(--primary)}
+.mct{display:flex;align-items:center;gap:10px;font-weight:700;margin-bottom:8px}.mct .flag{margin-left:auto}
+.opt{display:flex;align-items:center;gap:10px;padding:8px 12px;margin-top:6px;border:2px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer}
+.opt:hover{border-color:var(--primary)}.opt input{flex:none;width:18px;height:18px;margin:0;accent-color:var(--primary)}
+.opt:has(:checked){border-color:var(--primary);box-shadow:0 3px 0 var(--deep)}
+.done .opt{cursor:default}.done .opt:not(.ok,.bad){border-color:var(--line);box-shadow:none}
+.opt.ok{border-color:var(--ok)!important;box-shadow:0 3px 0 var(--ok)!important}.opt.bad{border-color:var(--bad)!important;box-shadow:0 3px 0 var(--bad)!important}
+.mcs .exp{margin-bottom:20px!important}
+.gq .gapin{field-sizing:content;min-width:128px;max-width:210px}.block table .gapin,.done .gq .gapin{width:auto}
+@supports not (field-sizing:content){.gq .gapin,.block table .gapin,.done .gq .gapin{width:150px}}
+.exps{margin-top:14px}
+.exps .exp{margin:0 0 8px;scroll-margin:80px}
+.exp .no{font-weight:800;color:var(--primary);min-width:22px}.exp .mk{width:34px;height:34px;margin:0}
+
+/* transcript with its player: click a line to hear it */
+.done #passage{padding-top:0}
+#player{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;margin:0 -36px 20px;padding:12px 28px;background:var(--card);border-bottom:1px solid var(--line);box-shadow:0 6px 16px #6b4a3418}
+#play{flex:none;width:44px;height:44px;border:0;border-radius:14px;background:var(--primary);color:var(--onp);box-shadow:0 4px 0 var(--deep);display:inline-flex;align-items:center;justify-content:center;padding:0}
+#play:active{transform:translateY(4px);box-shadow:none}
+#play svg{fill:currentColor}
+#back5{width:auto;padding:0 8px;font-size:13px;font-weight:800;gap:2px}
+#time{font-size:13px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+#passage .tip{color:var(--muted);margin:2px 0 16px}
+.ln{display:flex;gap:12px;padding:6px 12px 6px 9px;margin-bottom:4px;border-left:4px solid transparent;border-radius:10px;cursor:pointer;scroll-margin:100px 0 40px}
+.ln:hover{background:var(--field)}
+.ln time{flex:none;width:38px;font-size:.82em;font-weight:800;line-height:2;color:var(--primary);font-variant-numeric:tabular-nums}
+.ln.nar .tx{font-style:italic;color:var(--muted)}
+.who{color:var(--primary)}.who::after{content:":"}
+.ln.now{background:var(--field);border-left-color:var(--primary)}
+@media(max-width:860px){
+ #listen{padding:8px 14px;gap:4px 14px;flex-wrap:wrap}#listen>div{flex:1 1 100%}#ptitle{margin-right:8px}#listen .vol{margin-left:auto;width:130px}
+ #exam:not(.done) #questions{padding-left:18px;padding-right:18px}
+ .block{padding:12px}.block th,.block td{padding:8px}.gq .gapin{min-width:112px}
+ #player{margin:0 -18px 14px;padding:10px 14px}
+}
+@media(max-width:1279px){.vbtn span{display:none}.vbtn{padding:0 8px}}
+@media(min-width:861px) and (max-width:1100px){#clock{width:210px}#clock .word{display:none}header .brand span{display:none}}
+@media(min-width:861px) and (max-width:960px){#full{display:none}#clock{width:170px}header{padding:10px}}
+
+@media(max-width:860px){
+ .vbtn{height:36px;width:42px;padding:0;justify-content:center;border-radius:10px;box-shadow:0 3px 0 #94660a}
+ .vbtn img{width:42px;height:42px}
+}
+@media(max-width:860px){
+ #exam{gap:8px;padding:8px}
+ header{grid-template-columns:auto 1fr auto;padding:8px;gap:6px}
+ .brand span,#full,.arrows,#divider{display:none}
+ .brand img{width:46px;height:46px}
+ #clock{width:auto;font-size:12px;padding:2px 8px 6px}#clock b{font-size:17px}#clock svg,#clock .word{display:none}
+ .actions{gap:4px}.primary,.outline{padding:5px 9px;font-size:13px}.actions .icon{width:32px}
+ .tabs{display:flex;gap:8px}
+ .tabs button{flex:1;border:2px solid var(--line);border-radius:12px;background:var(--card);padding:6px;font-weight:800;color:var(--muted)}
+ .tabs button.on{border-color:var(--primary);color:var(--text)}
+ #passage,#questions{flex:1 1 100%!important;padding:18px}
+ .done main[data-view=passage] #questions,.done main[data-view=questions] #passage{display:none}
+ #exam:not(.done) .tabs{display:none}
+ #nav{justify-content:flex-start;padding:8px}
+ .grid{grid-template-columns:repeat(2,1fr)}
+ .q{flex-wrap:wrap}.q .s{flex:1 1 100%;order:3;padding-left:38px}.q .flag{margin-left:auto}
+ .q.gap{flex-wrap:nowrap}.q.gap .s{flex:1;min-width:0;order:0;padding-left:0}
+}
+@media(min-width:601px) and (max-width:860px){#clock{width:240px;justify-self:center}}
+@media(max-width:400px){
+ .brand{display:none}header{grid-template-columns:auto 1fr}.actions{gap:2px}.actions .primary,.actions .outline{padding:5px 6px}.actions .icon{width:29px}
+}
+</style>
+</head>
+<body>
+
+<div id="start">
+ <form class="card" id="form">
+  <img src="../assets/nest%20icon.png" alt="NEST logo">
+  <h1 id="heading"></h1>
+  <p id="facts"></p>
+  <div id="resume" hidden><p>You have an unfinished attempt.</p><button type="button" class="primary" id="resumeBtn">Resume</button> <button type="button" class="outline" id="overBtn">Start over</button></div>
+  <div id="fields">
+   <label for="name">Student name</label><input id="name" autocomplete="off">
+   <label for="cls">Class code</label><input id="cls" autocomplete="off" placeholder="e.g. N04A">
+   <div class="err" id="err"></div>
+   <button class="primary">Continue</button>
+  </div>
+  <div id="sound" hidden>
+   <p>Put on your headphones and play the test sound. The recording plays <b>once only</b>.</p>
+   <button type="button" class="outline" id="beep"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11"/></svg>Play test sound</button>
+   <label class="vol"><span>Volume</span><input type="range" min="0" max="100" data-vol></label>
+   <button type="button" class="primary" id="go">Start test</button>
+  </div>
+ </form>
+</div>
+
+<div id="exam" hidden>
+ <header>
+  <div class="brand"><img src="../assets/nest%20icon.png" alt="NEST"><span id="who"></span></div>
+  <div id="clock" role="timer">
+   <div class="t"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span><b id="num">20</b> <span id="unit">minutes</span> <span class="word">remaining</span></span></div>
+   <div class="bar"><i id="fill"></i></div>
+  </div>
+  <div class="actions">
+   <button class="icon" id="noteBtn" title="Notes" aria-label="Notes"><svg viewBox="0 0 24 24"><path d="M16 4H5v17h12v-4M8 9h6M8 13h4M14 16l7-7-2-2-7 7v2z"/></svg></button>
+   <button class="icon" id="full" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5M4 4l5 5M20 4l-5 5M4 20l5-5M20 20l-5-5"/></svg></button>
+   <div class="menuwrap">
+    <button class="icon" id="menuBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <div id="settings" hidden>
+     <h3>Text size</h3>
+     <div class="sizes"><button data-fs="16">Standard</button><button data-fs="19">Large</button><button data-fs="22">Extra large</button></div>
+     <label class="switch">Dark mode <input type="checkbox" id="dark" role="switch"></label>
+    </div>
+   </div>
+   <button type="button" class="vbtn" id="vocabBtn" title="Key vocab" aria-label="Key vocab" aria-expanded="false" hidden><img src="../assets/yellow.png" alt=""><span>Key vocab</span></button>
+   <button class="outline" id="reviewBtn">Review</button>
+   <button class="primary" id="submitBtn">Submit</button>
+  </div>
+ </header>
+ <div class="tabs"><button data-v="passage" class="on">Transcript</button><button data-v="questions">Questions</button></div>
+ <div id="listen">
+  <div><b id="ptitle"></b><span id="pinfo"></span></div>
+  <span id="state" role="status"><i></i><i></i><i></i><span></span></span>
+  <label class="vol"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6"/></svg><input type="range" min="0" max="100" data-vol aria-label="Volume"></label>
+ </div>
+ <main id="main" data-view="questions">
+  <section class="pane" id="passage" aria-label="Transcript" hidden></section>
+  <div id="divider" role="separator" tabindex="0" aria-label="Resize panels" hidden><span>⇔</span></div>
+  <section class="pane" id="questions"></section>
+  <div class="arrows"><button id="prev" aria-label="Previous question">‹</button><button id="next" aria-label="Next question">›</button></div>
+  <aside id="notes" hidden></aside>
+  <aside id="vocab" aria-label="Key vocab" hidden></aside>
+ </main>
+ <footer><nav id="nav" aria-label="Questions"></nav></footer>
+</div>
+
+<audio id="audio" preload="auto"></audio>
+<div id="pop" hidden><button id="popNote">Note</button><button id="popHl">Highlight</button></div>
+<div class="back" id="modal" hidden><div class="modal" role="dialog" aria-modal="true" id="box"></div></div>
+
+<script>
+/* ================= EDIT THIS BLOCK FOR EACH EXERCISE ================= */
+const TEST = {
+  id: 'nest_listening_ex2',             // unique per exercise, so saved attempts never collide
+  number: 2,
+  part: 2,                              // Listening Part 1 to 4, shown in the name and read by the sheet
+  title: 'Student Vacation Jobs',
+  audio: '../audio/listening-2.m4a',
+  audioMinutes: 6,                      // only for the start screen; the clock follows the recording itself
+  checkSeconds: 120,                    // time to check answers after the recording ends
+
+  sendToSheet: true,
+  sheetUrl: 'https://script.google.com/macros/s/AKfycbxL7UqB79-fNZmL1Dskt5wOVgaur4qcYuyQvWosRVCWEFBg-clReIKD6BzGzf4cJkbz/exec',
+
+  /* questions: {11} in the html becomes the answer box for question 11.
+     Multiple choice: leave html out and give each question text + choices; answer is the letter.
+     find = words from the transcript line that holds the answer; powers Locate (one string or a list) */
+  groups: [
+    {
+      heading: 'Questions 11-16',
+      intro: '<p>Complete the table below.</p><p>Write <b>NO MORE THAN THREE WORDS AND/OR A NUMBER</b> for each answer.</p>',
+      html: `<div class="scroll"><table>
+        <tr><th>Vacation job</th><th>Main advantage</th><th>Main disadvantage</th><th>Recommendation</th></tr>
+        <tr><th>Stocktaking</th><td>{11}</td><td>Tiring</td><td>{12}</td></tr>
+        <tr><th>Office work</th><td>Air-conditioning</td><td>{13}</td><td>Choose a {14}</td></tr>
+        <tr><th>Theme park attendant</th><td>{15}</td><td>Rude customers</td><td>{16}</td></tr></table></div>`,
+      questions: [
+        {n: 11, answer: 'travelling', accept: ['traveling', 'the travelling', 'the traveling'], why: '“The thing that students said they enjoyed most” means the main advantage.', find: 'The thing that students said they enjoyed most about this job was the travelling.'},
+        {n: 12, answer: 'get good shoes', accept: ['good shoes'], why: 'Listen for “recommendations”. The advice comes at the end of that sentence.', find: 'get good shoes'},
+        {n: 13, answer: 'wearing formal clothes', accept: ['formal clothes'], why: '“The downside” has the same meaning as “disadvantage”.', find: 'The downside, which many talked about, was wearing formal clothes.'},
+        {n: 14, answer: 'large office', why: '“Select” has the same meaning as “choose”, and “advice” means “recommendation”.', find: 'The advice most people gave was to select a large office.'},
+        {n: 15, answer: 'good pay', why: '“The big plus” means the main advantage.', find: 'the big plus people talked about was good pay'},
+        {n: 16, answer: 'live nearby', accept: ['living nearby'], why: '“It was a good idea to” introduces the recommendation. Living close helps with shift work.', find: 'it was a good idea to live nearby'}
+      ]
+    },
+    {
+      heading: 'Questions 17-20',
+      intro: '<p>Choose the correct letter, <b>A</b>, <b>B</b> or <b>C</b>.</p>',
+      questions: [
+        {n: 17, text: 'Peter learned about the job', choices: ['from a college friend', 'on the computer', 'from a student job centre'], answer: 'B', why: 'He read about it on the zoo website. The friend only went along with him to the zoo.', find: 'Peter Marshall had read about work opportunities on the zoo website'},
+        {n: 18, text: 'Peter mainly enjoyed the job because it was', choices: ['easy', 'challenging', 'unusual'], answer: 'C', why: '“Original work” means unusual work. “As easy as that” is about getting the job, not doing it.', find: 'he was very pleased to be doing such original work'},
+        {n: 19, text: 'The job’s most interesting aspect was', choices: ['learning about the environment', 'working with children', 'caring for the animals'], answer: 'B', why: 'Helping young kids understand was “the most intriguing thing he’d ever done”. The animals and their environment are what he taught them about.', find: ['helping young kids understand about the animals in their natural environment', 'the most intriguing thing he’d ever done']},
+        {n: 20, text: 'Peter has decided that next vacation he', choices: ['won’t take a job', 'will work at the zoo', 'will work elsewhere'], answer: 'A', why: 'He has final exams, so he can’t do any paid work.', find: 'he won’t be able to do any paid work this coming vacation'}
+      ]
+    }
+  ],
+
+  /* transcript: [start in seconds, text, who]; 1 = the narrator's instructions, a name = that speaker */
+  transcript: [
+    [3.5, 'Now look at Part 2.', 1],
+    [7.6, 'You will hear a programme on a student radio station. It describes the findings of a survey on vacation jobs taken by students the previous year.', 1],
+    [18.6, 'First, you have some time to look at Questions 11 to 16.', 1],
+    [55.5, 'Now listen carefully and answer Questions 11 to 16.', 1],
+    [63.4, 'Welcome to Student Life. It’s spring, and many of you may be thinking about arranging work for the long vacation.', 'Sarah'],
+    [71, 'So on today’s programme, Roger Endwell reports on a survey we conducted into the pleasures and problems of vacation jobs. Roger.', 'Sarah'],
+    [80, 'Thank you, Sarah. Well, the first thing to say is that by far the majority of students we surveyed did just three types of jobs.', 'Roger'],
+    [88.2, 'All of these obviously had their advantages and disadvantages.', 'Roger'],
+    [92.6, 'Starting with stocktaking in supermarkets. The thing that students said they enjoyed most about this job was the travelling.', 'Roger'],
+    [99.7, 'They were often required to go to branches to do their stocktakes, and this was regarded as an interesting plus.', 'Roger'],
+    [106.3, 'The main negative, however, was that they tended to find the job tiring, with long hours spent on their feet and climbing high shelves.', 'Roger'],
+    [114.3, 'Now, one thing we did ask the students in our survey was whether they had any recommendations for other people taking on their job, and they said, perhaps not surprisingly, get good shoes.', 'Roger'],
+    [125.6, 'That’s the only way you can keep going.', 'Roger'],
+    [128.4, 'Another job which lots of students did was office work.', 'Roger'],
+    [132.3, 'And the positive feature of this actually rather surprised me, until I remembered what a hot summer it was last year.', 'Roger'],
+    [139.4, 'Lots of students named air-conditioning as the best thing about office work.', 'Roger'],
+    [143.9, 'The downside, which many talked about, was wearing formal clothes. Obviously, this didn’t go down too well with students.', 'Roger'],
+    [151.6, 'The advice most people gave was to select a large office. That way you have more variety of social contacts. Otherwise, the work can get very boring.', 'Roger'],
+    [163.1, 'The third job which had attracted large numbers of students was as a theme park attendant.', 'Roger'],
+    [168.9, 'And again, I got a surprise here, because the big plus people talked about was good pay. Well, it must have improved since my day, I must say.', 'Roger'],
+    [178.3, 'Anyway, the downside I did recognise: having to deal with difficult customers, especially in the heat when tempers get frayed. Not easy.', 'Roger'],
+    [187.4, 'And people said that it was a good idea to live nearby, because there’s a lot of shift work and you don’t have to worry about transport at difficult times of the day.', 'Roger'],
+    [198.7, 'Before you hear the rest of the programme, you have some time to look at Questions 17 to 20.', 1],
+    [236.8, 'Now listen and answer Questions 17 to 20.', 1],
+    [244.3, 'So, those were the findings from the survey on the most common student jobs. But not all student jobs have to be mundane and boring.', 'Roger'],
+    [252.5, 'One of the students who responded in our survey spoke at length about his amazing job as a zoo attendant.', 'Roger'],
+    [259.3, 'Peter Marshall had read about work opportunities on the zoo website, and just went along with a friend to talk to someone in personnel.', 'Roger'],
+    [266.9, 'He was offered a job there and then, as easy as that.', 'Roger'],
+    [270.7, 'In previous years he’d done singularly unexciting shop work, so he was very pleased to be doing such original work.', 'Roger'],
+    [278.5, 'He ended up working for just under three months, which was actually slightly more than he’d anticipated, and meant that he had to miss part of university term time.', 'Roger'],
+    [287.9, 'But he said it was well worth it, because he thinks he’s found his future career path as a result of this experience.', 'Roger'],
+    [294.2, 'He loved working on the educational side, in particular helping young kids understand about the animals in their natural environment.', 'Roger'],
+    [301.8, 'He said it was the most intriguing thing he’d ever done.', 'Roger'],
+    [305.7, 'He tells us, though, that with final exams coming up, he won’t be able to do any paid work this coming vacation. So why don’t you apply?', 'Roger'],
+    [315.6, 'If you are interested in getting further information about the findings of the survey…', 'Roger'],
+    [324.8, 'That is the end of Part 2.', 1],
+    [327.4, 'You now have some time to check your answers.', 1]
+  ],
+
+  /* key vocab: 5 words and 5 phrases, about band 7, never an answer; vi = Vietnamese */
+  vocab: {
+    words: [
+      {term: 'mundane', type: 'adj', vi: 'nhàm chán, tẻ nhạt', similar: ['dull', 'ordinary'], find: 'mundane'},
+      {term: 'intriguing', type: 'adj', vi: 'hấp dẫn, gây tò mò', similar: ['fascinating', 'interesting'], find: 'intriguing'},
+      {term: 'anticipate', type: 'v', vi: 'dự đoán, lường trước', similar: ['expect', 'predict'], find: 'anticipated'},
+      {term: 'conduct', type: 'v', vi: 'tiến hành', similar: ['carry out', 'run'], find: 'conducted'},
+      {term: 'personnel', type: 'n', vi: 'phòng nhân sự', similar: ['human resources', 'staff'], find: 'personnel'}
+    ],
+    phrases: [
+      {term: 'by far the majority of', vi: 'phần lớn, đại đa số', similar: ['most'], find: 'by far the majority of'},
+      {term: 'go down well with', vi: 'được đón nhận, được yêu thích', similar: ['be popular with'], find: 'go down too well with'},
+      {term: 'tempers get frayed', vi: 'mọi người trở nên cáu gắt', similar: ['people become annoyed'], find: 'tempers get frayed'},
+      {term: 'well worth it', vi: 'rất đáng công sức', similar: ['worth the effort'], find: 'well worth it'},
+      {term: 'at length', vi: 'nói rất chi tiết', similar: ['in detail'], find: 'at length'}
+    ]
+  }
+};
+/* ===================================================================== */
+</script>
+<script>
+(() => {
+const $ = id => document.getElementById(id), all = s => [...document.querySelectorAll(s)];
+const get = k => { try { return localStorage.getItem(k) } catch (e) { return null } };
+const set = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v) } catch (e) {} };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const KEY = TEST.id;
+const NAME = `NEST Listening: ${TEST.short || TEST.title} [Part ${TEST.part}]`;  // start screen and sheet; the sheet reads the part from here
+document.title = $('heading').textContent = NAME;
+const Q = {}; TEST.groups.forEach(g => g.questions.forEach(q => Q[q.n] = q));
+const NUMS = Object.keys(Q).map(Number), TOTAL = NUMS.length;
+let S = null, timer = null, cur = NUMS[0], done = false, results = {};
+const save = () => { if (S && !done) { S.pos = audio.currentTime || S.pos || 0; set(KEY, JSON.stringify(S)) } };
+
+/* the recording */
+const audio = $('audio');
+if (typeof AUDIO === 'string') audio.src = URL.createObjectURL(new Blob([Uint8Array.from(atob(AUDIO), c => c.charCodeAt(0))], {type: 'audio/mpeg'}));
+else audio.src = TEST.audio;
+const LINES = TEST.transcript.map(([t, text, who]) => ({t, text, who}));
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+/* build questions, transcript, navigator */
+const found = q => [].concat(q.find || []).filter(s => LINES.some(l => l.text.includes(s)));
+NUMS.forEach(n => { if (found(Q[n]).length < [].concat(Q[n].find || []).length) console.warn(`Question ${n}: "find" text is not in the transcript`) });
+$('facts').textContent = `${TOTAL} questions · about ${TEST.audioMinutes + Math.round(TEST.checkSeconds / 60)} minutes`;
+$('ptitle').textContent = `PART ${TEST.part}`;
+$('pinfo').textContent = `Listen and answer questions ${NUMS[0]}-${NUMS[TOTAL - 1]}.`;
+const flagBtn = n => `<button type="button" class="icon flag" aria-label="Bookmark question ${n}" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>`;
+const gap = n => `<span class="gq" id="q${n}" data-n="${n}"><b>${n}</b><input type="text" class="gapin" id="s${n}" aria-label="Question ${n}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">${flagBtn(n)}</span>`;
+const exp = n => `<div class="exp" id="e${n}" hidden></div>`;
+const mcq = q => `<div class="gq mc" id="q${q.n}" data-n="${q.n}" role="radiogroup" aria-labelledby="t${q.n}"><div class="mct"><b>${q.n}</b><span id="t${q.n}">${q.text}</span>${flagBtn(q.n)}</div>` +
+  q.choices.map((c, i) => `<label class="opt"><input type="radio" name="r${q.n}" value="${'ABCDEF'[i]}"><b>${'ABCDEF'[i]}</b><span>${c}</span></label>`).join('') + `</div>${exp(q.n)}`;
+const radios = n => all(`#q${n} input[type=radio]`);
+const fill = (n, v) => Q[n].choices ? radios(n).forEach(r => r.checked = r.value === v) : $('s' + n).value = v;
+const focusQ = n => (Q[n].choices ? radios(n).find(r => r.checked) || radios(n)[0] : $('s' + n)).focus({preventScroll: true});
+$('questions').innerHTML = '<div id="result" hidden></div>' + TEST.groups.map(g => `<h2>${g.heading}</h2>${g.intro}` + (g.html
+  ? `<div class="block">${g.html.replace(/\{(\d+)\}/g, (m, n) => gap(n))}</div><div class="exps">${g.questions.map(q => exp(q.n)).join('')}</div>`
+  : `<div class="exps mcs">${g.questions.map(mcq).join('')}</div>`)).join('');
+all('.scroll table').forEach(t => [...t.rows].slice(1).forEach(r => [...r.cells].forEach((c, i) => c.dataset.l = t.rows[0].cells[i].textContent)));
+$('passage').innerHTML = `<div id="player"><button type="button" id="play" aria-label="Play"></button><button type="button" class="icon" id="back5" aria-label="Back 5 seconds">−5s</button><input type="range" id="seek" min="0" max="100" step="0.1" value="0" aria-label="Position in the recording"><span id="time"></span></div>
+  <h2>TRANSCRIPT</h2><div class="tip">Click a line to hear it.</div>` +
+  LINES.map((l, i) => `<div class="ln${l.who === 1 ? ' nar' : ''}" data-i="${i}" role="button" tabindex="0"><time>${mmss(l.t)}</time><span>${l.who && l.who !== 1 && l.who !== LINES[i - 1]?.who ? `<b class="who">${esc(l.who)}</b> ` : ''}<span class="tx">${esc(l.text)}</span></span></div>`).join('');
+NUMS.forEach(n => { const b = document.createElement('button'); b.textContent = n; b.id = 'n' + n; b.onclick = () => go(n); $('nav').appendChild(b) });
+
+function paint() {
+  NUMS.forEach(n => {
+    const b = $('n' + n), flag = !!S.flags[n];
+    b.classList.toggle('done', !!S.ans[n] && !done);
+    b.classList.toggle('cur', n === cur && !done);
+    b.classList.toggle('flagged', flag && !done);
+    $('q' + n).classList.toggle('cur', n === cur && !done);
+    const f = $('q' + n).querySelector('.flag'); f.classList.toggle('on', flag); f.setAttribute('aria-pressed', flag);
+  });
+}
+const scrolled = {};
+function view(v) {
+  all('.pane').forEach(p => { if (p.offsetParent) scrolled[p.id] = p.scrollTop });
+  $('main').dataset.view = v; all('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  all('.pane').forEach(p => { if (p.offsetParent && p.id in scrolled) p.scrollTop = scrolled[p.id] });
+}
+function go(n) { cur = n; vocab(false); view('questions'); $((done ? 'e' : 'q') + n).scrollIntoView({behavior: 'smooth', block: 'center'}); if (!done) focusQ(n); paint() }
+$('questions').addEventListener('focusin', e => { const r = e.target.closest('.gq'); if (r) { cur = +r.dataset.n; paint() } });
+const answer = e => { const r = e.target.closest('.gq'); if (!r || done) return; S.ans[r.dataset.n] = e.target.value.trim(); cur = +r.dataset.n; paint(); save() };
+['input', 'change'].forEach(t => $('questions').addEventListener(t, answer));
+$('questions').addEventListener('click', e => { const l = e.target.closest('.loc'); if (l) return locate(+l.dataset.n); const f = e.target.closest('.flag'); if (!f || done) return; const n = f.closest('.gq').dataset.n; S.flags[n] = !S.flags[n]; paint(); save() });
+$('prev').onclick = () => go(NUMS[Math.max(0, NUMS.indexOf(cur) - 1)]);
+$('next').onclick = () => go(NUMS[Math.min(TOTAL - 1, NUMS.indexOf(cur) + 1)]);
+all('.tabs button').forEach(b => b.onclick = () => { vocab(false, true); view(b.dataset.v) });
+
+/* settings: text size, dark mode (light is the default) */
+function textSize(px) { document.documentElement.style.setProperty('--fs', px + 'px'); all('.sizes button').forEach(b => b.classList.toggle('on', b.dataset.fs == px)); set('nest_ielts_fs', px) }
+function theme(t) { document.documentElement.dataset.theme = t; $('dark').checked = t === 'dark'; set('nest_ielts_theme', t) }
+all('.sizes button').forEach(b => b.onclick = () => textSize(b.dataset.fs));
+$('dark').onchange = e => theme(e.target.checked ? 'dark' : 'light');
+textSize(get('nest_ielts_fs') || 16); theme(get('nest_ielts_theme') || 'light');
+$('menuBtn').onclick = e => { e.stopPropagation(); $('settings').hidden = !$('settings').hidden };
+document.addEventListener('click', e => { if (!e.target.closest('#settings')) $('settings').hidden = true });
+$('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+
+/* draggable divider */
+const size = p => $('passage').style.flexBasis = Math.min(70, Math.max(30, p)) + '%';
+$('divider').onpointerdown = e => { $('divider').setPointerCapture(e.pointerId); $('divider').onpointermove = m => size(m.clientX / innerWidth * 100) };
+$('divider').onpointerup = () => $('divider').onpointermove = null;
+$('divider').onkeydown = e => { const d = {ArrowLeft: -2, ArrowRight: 2}[e.key]; if (d) size($('passage').offsetWidth / innerWidth * 100 + d) };
+
+/* locate: highlight where the answer is; only one question at a time */
+let located = null;
+function unlocate() {
+  all('#passage .hit').forEach(h => { const p = h.closest('.tx'); h.replaceWith(...h.childNodes); p.normalize() });
+  all('.loc').forEach(b => { b.classList.remove('on'); b.setAttribute('aria-pressed', false) });
+  all('.vshow').forEach(b => b.textContent = 'Show in transcript');
+  located = shown = null;
+}
+function spot(text, cls = 'hit') {
+  const p = all('#passage .tx').find(x => x.textContent.includes(text));
+  const start = p.textContent.indexOf(text), end = start + text.length;
+  const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  let pos = 0;
+  nodes.forEach(node => {  // the sentence may be split up by the student's own highlights
+    const len = node.length, a = Math.max(start - pos, 0), b = Math.min(end - pos, len);
+    pos += len;
+    if (a >= b) return;
+    const mid = node.splitText(a); mid.splitText(b - a);
+    const hit = document.createElement('span'); hit.className = cls;
+    mid.before(hit); hit.appendChild(mid);
+  });
+}
+function locate(n) {
+  const again = located === n;
+  unlocate();
+  if (again) audio.pause();
+  if (again || !done) return;
+  located = n;
+  found(Q[n]).forEach(s => spot(s));
+  const b = document.querySelector(`.loc[data-n="${n}"]`); b.classList.add('on'); b.setAttribute('aria-pressed', true);
+  view('passage');
+  document.querySelector('#passage .hit').scrollIntoView({behavior: 'smooth', block: 'center'});
+  held = Date.now(); playFrom(+document.querySelector('#passage .hit').closest('.ln').dataset.i);
+}
+
+/* after the test: play from any line, and follow the recording in the transcript */
+let held = 0, now = -1;  // held: when the student last scrolled, so the page does not pull them back
+const ICON = {play: '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>', pause: '<svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg>'};
+function playFrom(i) { if (!done) return; audio.currentTime = LINES[i].t; audio.play().catch(() => {}); follow() }
+function follow() {
+  if (!done) return;
+  const t = audio.currentTime, len = audio.duration || 0;
+  $('play').innerHTML = audio.paused ? ICON.play : ICON.pause; $('play').setAttribute('aria-label', audio.paused ? 'Play' : 'Pause');
+  $('seek').max = len; $('seek').value = t; $('time').textContent = `${mmss(t)} / ${mmss(len)}`;
+  const i = LINES.findLastIndex(l => l.t <= t + .05);
+  if (i === now) return;
+  document.querySelector('.ln.now')?.classList.remove('now'); now = i;
+  const el = document.querySelector(`.ln[data-i="${i}"]`); if (!el) return;
+  el.classList.add('now');
+  if (!audio.paused && Date.now() - held > 4000 && el.offsetParent) {
+    const p = $('passage').getBoundingClientRect(), r = el.getBoundingClientRect();
+    if (r.top < p.top + 80 || r.bottom > p.bottom - 20) el.scrollIntoView({behavior: 'smooth', block: 'center'});
+  }
+}
+['timeupdate', 'play', 'pause', 'seeked', 'loadedmetadata'].forEach(t => audio.addEventListener(t, follow));
+['wheel', 'touchmove'].forEach(t => $('passage').addEventListener(t, () => held = Date.now(), {passive: true}));
+$('play').onclick = () => audio.paused ? audio.play() : audio.pause();
+$('back5').onclick = () => audio.currentTime = Math.max(0, audio.currentTime - 5);
+$('seek').oninput = e => audio.currentTime = +e.target.value;
+$('passage').addEventListener('click', e => { const l = e.target.closest('.ln'); if (l && !e.target.closest('mark') && getSelection().isCollapsed) playFrom(+l.dataset.i) });
+$('passage').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.ln')) { e.preventDefault(); playFrom(+e.target.dataset.i) } });
+
+/* show Locate on the question under the cursor. Tracked here instead of CSS :hover,
+   which some browsers only update after a click, or leave behind while scrolling */
+let mouse = null, over = null;
+function point() {
+  const item = (mouse && document.elementFromPoint(mouse.x, mouse.y)?.closest('#questions .item')) || null;
+  if (item === over) return;
+  over?.classList.remove('over'); over = item; over?.classList.add('over');
+}
+const track = e => { if (e.pointerType === 'touch') return; mouse = {x: e.clientX, y: e.clientY}; point() };
+['pointermove', 'pointerover', 'pointerdown'].forEach(t => document.addEventListener(t, track, {passive: true}));
+document.documentElement.addEventListener('pointerleave', () => { mouse = null; point() });
+$('questions').addEventListener('scroll', point, {passive: true});
+
+/* key vocab: words and phrases for this recording, open during and after the test */
+let shown = null;
+const VOCAB = TEST.vocab ? [...TEST.vocab.words, ...TEST.vocab.phrases] : [];
+const inScript = s => LINES.some(l => l.text.includes(s));
+function vocab(open, keep) {
+  if (!open && $('vocab').hidden) return;
+  $('vocab').hidden = !open; $('vocabBtn').setAttribute('aria-expanded', open);
+  if (open) { $('notes').hidden = true } else if (!keep && shown !== null) unlocate();
+}
+if (VOCAB.length) {
+  const card = w => `<details name="vocab-card"><summary><span>${esc(w.term)}${w.type ? ` <small>(${esc(w.type)})</small>` : ''}</span></summary><p class="vi" lang="vi">${esc(w.vi)}</p><p class="sim">Similar: <b>${w.similar.map(esc).join(', ')}</b></p>${inScript(w.find) ? `<button type="button" class="vshow" data-i="${VOCAB.indexOf(w)}">Show in transcript</button>` : ''}</details>`;
+  VOCAB.forEach(w => { if (!inScript(w.find)) console.warn(`Vocab "${w.term}": "find" text is not in the transcript`) });
+  const {words, phrases} = TEST.vocab;
+  $('vocab').innerHTML = `<h3>Key vocab <button type="button" class="icon" id="vclose" aria-label="Close key vocab">✕</button></h3><div class="vtabs"><button type="button" data-t="words" class="on">Words (${words.length})</button><button type="button" data-t="phrases">Phrases (${phrases.length})</button></div><div data-list="words">${words.map(card).join('')}</div><div data-list="phrases" hidden>${phrases.map(card).join('')}</div>`;
+  $('vocabBtn').hidden = false;
+}
+$('vocabBtn').onclick = () => vocab($('vocab').hidden);
+// The picture files keep their wide empty margins, so each one is zoomed to its drawing.
+// name: [side of the square file, left, top, right, bottom of the drawing]
+const ART = {
+  'doubt.png': [1500, 283, 144, 1380, 1339], 'green.png': [300, 82, 52, 206, 235], 'red.png': [300, 88, 69, 214, 213],
+  'yellow.png': [300, 62, 50, 215, 223], 'lotus.png': [2048, 308, 274, 1768, 1837], 'approved.png': [1500, 185, 196, 1280, 1345],
+  'queencard.png': [2048, 570, 285, 1536, 1656], 'melted.png': [2048, 254, 636, 1908, 1346]
+};
+function fitArt(img) {
+  const a = ART[(img.getAttribute('src') || '').split('/').pop()];
+  const css = getComputedStyle(img), W = parseFloat(css.width), H = parseFloat(css.height);
+  if (!a || img.naturalWidth !== a[0] || img.naturalHeight !== a[0] || !W || !H) { img.style.transform = img.style.clipPath = ''; return; }
+  const [S, x0, y0, x1, y1] = a, m = Math.min(W, H), k = Math.min(W / (x1 - x0), H / (y1 - y0)) * S / m;
+  img.style.transform = `scale(${k}) translate(${(.5 - (x0 + x1) / 2 / S) * m / W * 100}%, ${(.5 - (y0 + y1) / 2 / S) * m / H * 100}%)`;
+  const edge = (part, full) => `${((full - m) / 2 + part * m) / full * 100}%`;
+  img.style.clipPath = `inset(${edge(y0 / S, H)} ${edge(1 - x1 / S, W)} ${edge(1 - y1 / S, H)} ${edge(x0 / S, W)})`;
+}
+document.addEventListener('load', e => { if (e.target.tagName === 'IMG') fitArt(e.target); }, true);
+[...document.images].forEach(i => { if (i.complete && i.naturalWidth) fitArt(i); });
+$('vocab').addEventListener('click', e => {
+  if (e.target.closest('#vclose')) return vocab(false);
+  const t = e.target.closest('[data-t]');
+  if (t) return all('#vocab [data-t]').forEach(b => { b.classList.toggle('on', b === t); $('vocab').querySelector(`[data-list="${b.dataset.t}"]`).hidden = b !== t });
+  const s = e.target.closest('.vshow'); if (!s) return;
+  const i = +s.dataset.i, again = shown === i;
+  unlocate(); if (again) return;
+  if (!done) return;
+  shown = i; spot(VOCAB[i].find, 'hit v'); s.textContent = 'Clear';
+  if (matchMedia('(max-width:860px)').matches) vocab(false, true);
+  view('passage');
+  document.querySelector('#passage .hit').scrollIntoView({behavior: 'smooth', block: 'center'});
+});
+
+/* highlight + notes */
+let range = null, marks = [];
+document.addEventListener('pointerup', e => {
+  if (e.target.closest('#pop')) return;
+  if (e.target.closest('input,#player')) { $('pop').hidden = true; return }
+  setTimeout(() => {
+    const s = getSelection();
+    if (s.isCollapsed || !s.toString().trim() || !s.anchorNode.parentElement.closest('#passage,#questions')) { $('pop').hidden = true; return }
+    range = s.getRangeAt(0); const r = range.getBoundingClientRect();
+    Object.assign($('pop').style, {left: r.left + r.width / 2 + 'px', top: r.top + 'px'}); $('pop').hidden = false;
+  });
+});
+function mark() {
+  const m = document.createElement('mark');
+  const top = range.commonAncestorContainer;  // only underlines or highlights may be cut in half
+  const cuttable = n => { for (n = n.nodeType === 3 ? n.parentElement : n; n && n !== top; n = n.parentElement) if (!n.matches('.hit,mark')) return false; return true };
+  try { range.surroundContents(m) } catch (e) {
+    if (!cuttable(range.startContainer) || !cuttable(range.endContainer)) { say('Select text inside one paragraph', 'Highlighting works within a single paragraph or line.'); return null }
+    m.appendChild(range.extractContents()); range.insertNode(m);
+  }
+  m.onclick = e => e.target.closest('input') ? null : m.dataset.i === undefined ? m.replaceWith(...m.childNodes) : showNotes();
+  getSelection().removeAllRanges(); $('pop').hidden = true; return m;
+}
+$('popHl').onclick = mark;
+$('popNote').onclick = () => { const m = mark(); if (!m) return; m.classList.add('noted'); m.dataset.i = marks.length; marks.push({el: m, text: ''}); showNotes(); $('notes').querySelector('textarea:last-of-type')?.focus() };
+function showNotes() {
+  const n = $('notes'); n.hidden = false;
+  n.innerHTML = '<h3>Notes <button class="icon" aria-label="Close notes">✕</button></h3>' + (marks.some(Boolean) ? '' : '<p>Select text, then choose Note.</p>');
+  n.querySelector('.icon').onclick = () => n.hidden = true;
+  marks.forEach((x, i) => {
+    if (!x) return;
+    const d = document.createElement('div');
+    d.innerHTML = `<q>${esc(x.el.textContent)}</q><textarea aria-label="Note"></textarea><button class="del">Delete note</button>`;
+    const t = d.querySelector('textarea'); t.value = x.text; t.oninput = () => x.text = t.value;
+    d.querySelector('.del').onclick = () => { x.el.replaceWith(...x.el.childNodes); marks[i] = null; showNotes() };
+    n.appendChild(d);
+  });
+}
+$('noteBtn').onclick = () => { vocab(false); $('notes').hidden ? showNotes() : $('notes').hidden = true };
+
+/* modals */
+function modal(html, small) {
+  $('box').className = 'modal' + (small ? ' sm' : ''); $('box').innerHTML = '<button class="icon x" aria-label="Close" data-close>✕</button>' + html;
+  $('modal').hidden = false; $('box').querySelector('.primary')?.focus();
+}
+const close = () => $('modal').hidden = true;
+$('modal').onclick = e => { if (e.target.closest('[data-close]') || e.target === $('modal')) close() };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { close(); vocab(false); $('settings').hidden = true } });
+const say = (h, p) => modal(`<h2>${h}</h2><p>${p}</p><button class="primary" data-close>Close</button>`, true);
+$('reviewBtn').onclick = () => modal('<h2>Review your answers</h2><div>* This window is to review your answers only, you cannot change the answers in here</div><div class="grid">' +
+  NUMS.map(n => `<div>Q${n}: <b>${esc(S.ans[n] || '')}</b></div>`).join('') + '</div><button class="primary" data-close style="min-width:180px">Close</button>');
+$('submitBtn').onclick = () => {
+  const left = NUMS.filter(n => !S.ans[n]).length;
+  modal(`<h2>Submit your answers?</h2><p>${left ? `You have ${left} unanswered question${left > 1 ? 's' : ''}.` : 'You have answered every question.'} You cannot change answers after submitting.</p><button class="outline" data-close>Keep working</button> <button class="primary" id="yes">Submit</button>`, true);
+  $('yes').onclick = () => finish(false);
+};
+
+/* volume, on the sound check and during the test */
+function volume(v) { audio.volume = v / 100; all('[data-vol]').forEach(r => r.value = v); set('nest_ielts_vol', v) }
+all('[data-vol]').forEach(r => r.oninput = () => volume(+r.value));
+volume(+(get('nest_ielts_vol') || 80));
+if (Math.abs(audio.volume - (get('nest_ielts_vol') || 80) / 100) > .01) all('.vol').forEach(v => v.hidden = true);  // iPhones only use their own volume buttons
+let ctx = null;
+$('beep').onclick = () => {
+  ctx ||= new (window.AudioContext || window.webkitAudioContext)(); ctx.resume();
+  [523, 659, 784].forEach((hz, i) => {
+    const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + i * .28;
+    o.frequency.value = hz; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.35 * audio.volume, t + .03); g.gain.exponentialRampToValueAtTime(.0001, t + .5);
+    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + .5);
+  });
+};
+
+/* clock: what is left of the recording, then the time to check answers.
+   It follows the recording, so a slow connection never costs the student time. */
+function tick() {
+  if (done) return;
+  if (audio.ended && !S.check) { S.check = Date.now() + TEST.checkSeconds * 1000; save() }
+  const len = audio.duration || TEST.audioMinutes * 60;
+  const left = Math.max(0, Math.round(S.check ? (S.check - Date.now()) / 1000 : len - audio.currentTime + TEST.checkSeconds));
+  $('num').textContent = left >= 60 ? Math.ceil(left / 60) : left;
+  $('unit').textContent = left >= 60 ? (left > 60 ? 'minutes' : 'minute') : 'seconds';
+  $('fill').style.width = left / (len + TEST.checkSeconds) * 100 + '%';
+  $('clock').className = !S.check ? '' : left <= 30 ? 'low' : 'warn';
+  $('clock').title = mmss(left);
+  const on = !S.check && !audio.paused;
+  $('state').className = on ? 'on' : '';
+  $('state').lastElementChild.textContent = S.check ? 'Recording finished. Check your answers.' : on ? 'Playing' : 'Loading…';
+  if (S.check && !left) finish(true);
+}
+/* the recording plays once: no pause button, and a pause from the keyboard or headphones starts it again */
+const listening = () => S && !done && !S.check && !$('exam').hidden;
+function run() {
+  audio.play().catch(() => {
+    if (!listening()) return;
+    if (audio.error) return say('The recording did not load', 'Check your internet connection, then refresh this page. Your answers are saved. If it still does not play, tell your mentor.');
+    modal('<h2>The recording stopped</h2><p>Press Continue to carry on from the same place.</p><button class="primary" id="cont" data-close>Continue</button>', true);
+    $('cont').onclick = () => run();
+  });
+}
+audio.addEventListener('pause', () => { if (listening() && !audio.ended) setTimeout(() => { if (listening() && audio.paused && !audio.ended) run() }, 200) });
+audio.addEventListener('ratechange', () => { if (listening() && audio.playbackRate !== 1) audio.playbackRate = 1 });
+if (navigator.mediaSession) ['pause', 'stop', 'seekbackward', 'seekforward', 'seekto', 'previoustrack', 'nexttrack'].forEach(a => { try { navigator.mediaSession.setActionHandler(a, d => {
+  if (listening()) return;
+  if (a === 'pause' || a === 'stop') audio.pause(); else if (a === 'seekto') audio.currentTime = d.seekTime;
+}) } catch (e) {} });
+
+/* start / resume */
+function enter() {
+  $('start').hidden = true; $('exam').hidden = false;
+  $('who').textContent = `${S.name} · ${S.code}`;
+  NUMS.forEach(n => fill(n, S.ans[n] || ''));
+  if (!S.check) { if (S.pos) audio.currentTime = S.pos; run() }
+  paint(); tick(); if (!done) timer = setInterval(() => { tick(); save() }, 500);
+}
+$('form').onsubmit = e => {
+  e.preventDefault();
+  const name = $('name').value.trim(), code = $('cls').value.trim();
+  if (!name || !code) { $('err').textContent = 'Enter your name and class code.'; return }
+  $('fields').hidden = true; $('sound').hidden = false; $('beep').focus();
+};
+$('go').onclick = () => { S = {name: $('name').value.trim(), code: $('cls').value.trim(), pos: 0, check: 0, ans: {}, flags: {}}; enter() };
+let saved = null; try { saved = JSON.parse(get(KEY)) } catch (e) {}
+if (saved && saved.ans) { $('resume').hidden = false; $('fields').hidden = true }
+$('resumeBtn').onclick = () => { S = saved; enter() };
+$('overBtn').onclick = () => { set(KEY, null); $('resume').hidden = true; $('fields').hidden = false };
+
+/* marking */
+// typed answers ignore capitals, extra spaces, hyphens and a final full stop
+const norm = s => s.toLowerCase().replace(/[-–—]/g, ' ').replace(/[.,;:!?]+$/, '').replace(/\s+/g, ' ').trim();
+const right = n => [Q[n].answer, ...(Q[n].accept || [])].some(a => norm(a) === norm(S.ans[n] || ''));
+function markQ(n) {
+  const ok = right(n), s = $('s' + n), e = $('e' + n);
+  if (s) { s.disabled = true; s.classList.add(ok ? 'ok' : 'bad') }
+  else radios(n).forEach(r => { r.disabled = true; if (r.value === Q[n].answer) r.parentNode.classList.add('ok'); else if (r.checked) r.parentNode.classList.add('bad') });
+  e.className = 'exp' + (ok ? '' : ' bad'); e.hidden = false;
+  e.innerHTML = `<span class="no">${n}</span><img class="mk" src="../assets/${ok ? 'green' : 'red'}.png" alt="${ok ? 'Correct' : 'Wrong'}"><div class="why"><b>${ok ? 'Correct.' : 'Correct answer: ' + esc(Q[n].answer) + '.'}</b> <i>${esc(Q[n].why)}</i></div>` +
+    (found(Q[n]).length ? `<button type="button" class="loc" data-n="${n}" aria-label="Locate question ${n} in the transcript and play it" aria-pressed="false"><img src="../assets/doubt.png" alt=""><span>Locate</span></button>` : '');
+  $('n' + n).className = ok ? 'ok' : 'bad';
+}
+function showResult(note) {
+  const score = NUMS.filter(n => results[n]).length, part = score / TOTAL, r = $('result'); r.hidden = false;
+  // bird by score; for 10 questions this is 10, 8-9, 5-7, 0-4
+  const [bird, line] = score === TOTAL ? ['lotus', ''] : part >= 10 / 13 ? ['approved', ''] :
+    part >= 6 / 13 ? ['queencard', 'Not bad. Check your mistakes.'] : ['melted', 'Rough one. Use Locate and try again.'];
+  r.innerHTML = `<img src="../assets/${bird}.png" alt="">Your score<b>${score}/${TOTAL}</b>${line ? `<div class="say">${line}</div>` : ''}<div>${note}</div>` +
+    '<button class="outline" onclick="location.reload()">Return to start</button>';
+  $('questions').scrollTo({top: 0, behavior: 'smooth'}); view('questions');
+}
+function finish(timedOut) {
+  if (done) return;
+  done = true; clearInterval(timer); audio.pause(); close(); vocab(false); $('exam').classList.add('done'); $('submitBtn').disabled = $('reviewBtn').disabled = true;
+  $('passage').hidden = $('divider').hidden = false; audio.currentTime = 0;
+  NUMS.forEach(n => { results[n] = right(n); markQ(n) }); paint(); set(KEY, null); follow();
+  const score = NUMS.filter(n => results[n]).length;
+  const lead = timedOut ? 'Time is up. ' : '';
+  if (!TEST.sendToSheet) return showResult(lead + 'Prototype: nothing was sent to the sheet.');
+  const data = new URLSearchParams({assignmentName: NAME, assignment: NAME, name: S.name, studentClass: S.code, score, total: TOTAL});
+  showResult(lead + 'Sending your score...');
+  fetch(`${TEST.sheetUrl}?${data}`, {mode: 'no-cors', cache: 'no-store'})
+    .then(() => showResult(lead + 'Your score was sent to your mentor.'))
+    .catch(() => showResult(lead + 'Could not send your score. Please tell your mentor.'));
+}
+})();
+</script>
+</body>
+</html>
